@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project-specific agent instructions can be added here. The shared cross-project memory contract is below.
+Project instructions for coding agents are in [CLAUDE.md](CLAUDE.md): stack, layout, commands, CI and conventions. Read it before working here. The shared cross-project memory contract is below.
 
 <!-- LLM-WIKI:START -->
 ## Cross-project LLM-wiki

@@ -42,7 +42,7 @@ For the contact form to work, you need to configure EmailJS environment variable
 
 ## Useful Scripts
 
-- **`npm test`** – run unit tests using React Testing Library.
+- **`npm test`** – run the Vitest unit tests (jsdom and React Testing Library).
 - **`npm run lint`** – lint the runtime source used by the Next.js app.
 - **`npm run lint:css`** – lint and automatically fix CSS files with stylelint.
 - **`npx --no-install stylelint "src/**/*.css"`** – run the nonmutating CSS gate used by CI.
