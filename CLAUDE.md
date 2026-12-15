@@ -77,9 +77,9 @@ npm run test:browser       # Playwright CLI checks against a production build (r
 Storybook type check, ESLint, stylelint, Vitest, build, Playwright browser
 checks, Storybook build and `scripts/storybook-check.mjs`.
 
-On `main`, `npm audit --omit=dev --audit-level=high` runs before the build, so a
-new advisory stops every later check. On pull requests the audit is a separate
-job.
+Both also run `npm audit --omit=dev --audit-level=high`. Check the workflow
+files for where it sits: if the audit is a step in the same job, a new advisory
+skips every check after it, so a red audit can hide build or browser failures.
 
 ## Conventions
 
