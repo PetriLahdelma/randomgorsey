@@ -1,383 +1,120 @@
-# Claude AI Assistant Guide
+# CLAUDE.md
 
-## Project: Random Gorsey Artist Website
+Guidance for AI coding assistants working on **Random Gorsey**, the artist site
+served at `https://randomgorsey.com`. Other agents read `AGENTS.md`, which points
+here.
 
-### 🎯 Mission Statement
+Keep this file about how the code works. Do not add status dashboards, test
+counts or "last updated" dates: they go stale. Record release notes in
+`CHANGELOG.md` instead.
 
-You are assisting with the development of **Random Gorsey**, a professional artist/musician portfolio website. This is a production application serving real users at `https://randomgorsey.com`. Code quality, performance, and user experience are paramount.
+## Stack
 
-### 📊 Current System Status (November 10, 2025)
+Check `package.json` for exact versions.
 
-**🟢 OPERATIONAL STATUS**
-- ✅ TypeScript 5.9.3 compilation: CLEAN
-- ✅ React 19.2.0 runtime: STABLE  
-- ✅ Production build: SUCCESS
-- ❌ Test suite: FAILING
-- ⚠️ ESLint: 12 minor issues (non-breaking)
+- **Framework**: Next.js 16 App Router (`next.config.ts`), React 19, React Compiler enabled, `trailingSlash: true`.
+- **Language**: TypeScript 5, strict. Path alias `@/` maps to `src/`.
+- **Styling**: CSS Modules per component, shared tokens in `src/styles/tokens/`, studio layout classes in `src/styles/studio.css`, Tailwind CSS 4 where useful. Combine classes with `cn()` from `src/lib/utils.ts`.
+- **Motion**: Framer Motion, Lenis, Three.js via `@react-three/fiber` for the generative artwork.
+- **Validation**: Zod 4. Read errors from `result.error.issues`, not `.errors`.
+- **Contact form**: EmailJS. Copy `.env.example` to `.env` for local work; never commit `.env`.
+- **Tests**: Vitest with jsdom and React Testing Library (`vitest.config.ts`, setup in `src/setupTests.ts`). Tests live next to code as `*.test.ts(x)` or in `__tests__/`.
+- **Components**: Storybook 10 with `@storybook/nextjs-vite` and the a11y addon.
+- **Hosting**: Vercel Git integration (`vercel.json`). Pull requests get preview deployments; `main` deploys to production.
+- **Node**: 22, as in CI.
 
-**Recent Major Updates Completed**:
+There is no Create React App, Jest or React Router any more. Ignore leftovers
+that mention them, such as `.eslintrc.json` and `config-overrides.js`; the
+active ESLint config is `eslint.config.mjs`.
 
-- React 18 → 19 migration (November 2025)
-- TypeScript 4 → 5 upgrade with module resolution fixes
-- Storybook 9 → 10 modernization
-- Zod 3 → 4 with breaking changes resolved
-- Framer Motion updated to 12.23.24
-
-### 🏗️ Technical Architecture
-
-**Core Stack**:
-
-```
-Frontend: React 19.2.0 + TypeScript 5.9.3
-Build: Create React App (react-scripts 5.0.1)
-Animation: Framer Motion 12.23.24
-Validation: Zod 4.1.12
-Routing: React Router DOM 7.6.1
-Testing: Jest + React Testing Library 16.3.0
-Development: Storybook 10.0.6
-Type Checking: Custom MCP TypeScript server
-```
-
-**Design System**:
-
-- CSS Modules for component isolation
-- Global CSS variables for consistency
-- Mobile-first responsive design
-- Accessibility-compliant components
-- Consistent animation patterns with Framer Motion
-
-### 📁 Codebase Map
+## Layout
 
 ```
 src/
-├── 🧩 components/          # 15 reusable UI components
-│   ├── Button.tsx          # Primary CTA component
-│   ├── Modal.tsx           # Overlay/dialog system
-│   ├── Alert.tsx           # Notification system
-│   └── __tests__/          # Comprehensive test coverage
-├── 📄 pages/               # 7 route-level components
-│   ├── Home.tsx            # Landing with hero section
-│   ├── Contact.tsx         # Form with Zod validation
-│   ├── Gallery.tsx         # Image gallery with lazy loading
-│   └── Listen.tsx          # Music streaming integration
-├── 🎨 patterns/            # Layout and navigation
-├── 📚 stories/             # Storybook component stories
-├── 🔧 utils/               # Helper functions and validation
-├── 📝 types/               # TypeScript definitions
-├── 💾 data/                # Static content and configuration
-├── 🎭 fonts/               # Custom typography
-└── 🎥 videos/              # Media assets
+├── app/          Next.js routes, layouts, metadata, sitemap, API and MCP routes,
+│                 llms.txt / llms-full.txt and agent discovery endpoints
+├── site/         Page bodies rendered by the routes (Home, Listen, Gallery, ...)
+├── components/   Shared UI; studio/ holds StudioWindow and the artwork pieces
+├── patterns/     Header and Footer
+├── content/      Canonical artist, release, platform and post records
+├── posts/        Post bodies
+├── data/         Gallery records
+├── lib/          SEO, structured data, agent content, MCP server, motion helpers
+├── styles/       Design tokens (tokens.json → generated.css) and studio.css
+├── config/       Site config
+└── proxy.ts      Next.js request proxy (Markdown negotiation for agents)
 ```
 
-### 🔄 Development Workflow
+A route in `src/app/<route>/page.tsx` sets metadata with `createMetadata()` from
+`src/lib/seo.ts` and renders the page from `src/site/`.
 
-#### Before Making Changes
+Agent-readable output (`/llms.txt`, `/llms-full.txt`, page Markdown) is built
+from the same records in `src/content` and `src/data` by `src/lib/agent-content.ts`.
+Do not hand-maintain static copies.
+
+## Commands
 
 ```bash
-# Always start with a clean state check
-npm run ts:check:all       # Comprehensive analysis
-npm test                   # Verify existing functionality
-npm run build              # Ensure production readiness
-```
-
-#### Development Process
-
-1. **Feature Development**: Start with component design in Storybook
-2. **Implementation**: Use TypeScript-first approach with proper interfaces
-3. **Testing**: Write tests before or alongside implementation
-4. **Integration**: Test with existing components and pages
-5. **Validation**: Run full type checking and linting
-
-#### Quality Gates
-
-- ✅ TypeScript compilation must be clean
-- ✅ All tests must pass
-- ✅ Production build must succeed
-- ✅ No console errors in development
-- ✅ Responsive design verified
-- ✅ Accessibility standards met
-
-### 🎨 Code Patterns & Standards
-
-#### Component Architecture
-
-```typescript
-// Standard component structure
-interface ComponentProps {
-  // Always use interfaces, not types
-  children?: React.ReactNode;
-  className?: string;
-  variant?: "primary" | "secondary";
-}
-
-const Component: React.FC<ComponentProps> = ({
-  children,
-  className,
-  variant = "primary",
-}) => {
-  return (
-    <motion.div
-      className={cn(styles.container, styles[variant], className)}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
-      {children}
-    </motion.div>
-  );
-};
-```
-
-#### Form Handling with Zod
-
-```typescript
-// Use Zod v4 API (note: error.issues, not error.errors)
-const schema = z.object({
-  email: z.string().email(),
-  name: z.string().min(1),
-});
-
-const handleSubmit = (data: FormData) => {
-  const result = schema.safeParse(data);
-  if (!result.success) {
-    const errors = {};
-    result.error.issues.forEach((issue) => {
-      errors[issue.path[0]] = issue.message;
-    });
-    setErrors(errors);
-  }
-};
-```
-
-#### Animation Guidelines
-
-```typescript
-// Consistent motion variants
-const pageVariants = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -20 }
-};
-
-// Performance-conscious animations
-<motion.div
-  variants={pageVariants}
-  initial="initial"
-  animate="animate"
-  exit="exit"
-  transition={{ duration: 0.3, ease: "easeOut" }}
->
-```
-
-### 🚨 Critical Implementation Details
-
-#### Zod v4 Breaking Changes (RESOLVED)
-
-```typescript
-// ❌ OLD (v3): error.errors
-result.error.errors.forEach(...)
-
-// ✅ NEW (v4): error.issues
-result.error.issues.forEach(...)
-```
-
-#### TypeScript 5 Module Resolution
-
-```json
-// tsconfig.json - Updated for modern imports
-{
-  "moduleResolution": "bundler", // Changed from "node"
-  "target": "es5",
-  "strict": true
-}
-```
-
-#### React 19 Compatibility
-
-- All hooks and patterns updated
-- No breaking changes detected in current codebase
-- Type definitions fully compatible
-
-### 🔍 Diagnostic Commands
-
-#### TypeScript Analysis
-
-```bash
-npm run ts:check:types      # Compilation errors only
-npm run ts:check:lint       # Code quality and style
-npm run ts:check:structure  # Project overview
-npm run ts:check:analyze    # Single file analysis
-npm run ts:check:all        # Complete diagnostic
-```
-
-#### Testing Strategy
-
-```bash
-npm test                    # Run test suite
-npm test -- --coverage     # With coverage report
-npm test -- --watch        # Watch mode for TDD
-```
-
-#### Build Verification
-
-```bash
+npm run dev                # Dev server on http://localhost:3000
 npm run build              # Production build
-npm run storybook          # Component playground
-npm start                  # Development server
+npm test                   # Vitest, single run
+npm run test:watch         # Vitest watch mode
+npm run lint               # ESLint over runtime source
+npx --no-install stylelint "src/**/*.css"   # CSS lint as CI runs it (lint:css also fixes)
+npm run typecheck          # tsc --noEmit
+npm run ts:check:types     # Type check as CI runs it
+npx --no-install tsc --project tsconfig.stories.json   # Storybook type check
+npm run storybook          # Storybook on port 6006
+npm run tokens:build       # Regenerate CSS from src/styles/tokens/tokens.json
+npm run tokens:check       # Verify generated tokens are current
+npm run test:browser       # Playwright CLI checks against a production build (run build first)
 ```
 
-### 🎯 Common Tasks & Solutions
+## CI
 
-#### Adding New Component
+`.github/workflows/pr-review.yml` runs on pull requests and
+`.github/workflows/deploy.yml` on `main`. Both run, in order: type check,
+Storybook type check, ESLint, stylelint, Vitest, build, Playwright browser
+checks, Storybook build and `scripts/storybook-check.mjs`.
 
-1. Create component file with TypeScript interface
-2. Add CSS Module for styling
-3. Create Storybook story
-4. Write comprehensive tests
-5. Export from appropriate index file
+On `main`, `npm audit --omit=dev --audit-level=high` runs before the build, so a
+new advisory stops every later check. On pull requests the audit is a separate
+job.
 
-#### Debugging Type Issues
+## Conventions
 
-1. Use `npm run ts:check:types` for specific errors
-2. Check imports and module resolution
-3. Verify interface definitions
-4. Ensure proper generic typing
+- Use interfaces for component props. Most components use a default export; the `studio/` pieces use named exports. Match the folder you are in.
+- Give each component its own CSS Module and use the token variables rather than raw values.
+- Respect `prefers-reduced-motion` and data-saving preferences; decorative motion must stop when they are set.
+- Keep native links and buttons, visible focus, labelled form fields and one `h1` per route.
+- Add or update a Storybook story for reusable components and a test for behaviour changes.
+- Record notable changes under `Unreleased` in `CHANGELOG.md`. For a release, bump `package.json` and the lockfile together.
 
-#### Performance Optimization
+Read `DESIGN.md` before visual work and `PRODUCT.md` before changing content or
+positioning. Both are the source of truth for look, voice and what must be
+preserved (posts, releases, gallery items, routes).
 
-1. Use React.memo for pure components
-2. Implement proper key props for lists
-3. Lazy load heavy components with React.lazy
-4. Optimize images and assets
+## Before opening a PR
 
-#### Animation Debugging
+Run what CI runs for the area you touched: at minimum `npm run typecheck`,
+`npm run lint`, `npm test` and `npm run build`. Use the checklist in
+`pull_request_template.md`.
 
-1. Check Framer Motion import syntax
-2. Verify motion variants structure
-3. Test performance with Chrome DevTools
-4. Ensure proper cleanup in useEffect
+## Viewing the live site
 
-### 📈 Monitoring & Maintenance
-
-#### Health Indicators
-
-- TypeScript compilation: Should be 0 errors
-- Test coverage: Maintain >80% for critical paths
-- Bundle size: Monitor main chunk size
-- Performance: Core Web Vitals compliance
-
-#### Regular Maintenance Tasks
-
-- Dependency updates (monthly)
-- Type definition updates
-- Test suite maintenance
-- Documentation updates
-- Performance audits
-
-### 🚀 Deployment Process
-
-#### Pre-deployment Checklist
-
-- [ ] All tests passing
-- [ ] TypeScript compilation clean
-- [ ] Production build successful
-- [ ] No console errors/warnings
-- [ ] Responsive design verified
-- [ ] SEO metadata updated
-
-#### Build Pipeline
-
-1. `npm run build` - Creates optimized production build
-2. App Router metadata and static assets are emitted into the Next build output
-3. Asset optimization and compression
-4. Vercel deploys the production build from the connected branch
-
-### 🌐 Viewing the Live Site (For AI Agents)
-
-When you need to view the live website for visual verification, layout inspection, or user experience review, use the **Vercel Agent Browser** CLI tool instead of running tests.
-
-#### Installation (if not already available)
+For visual checks of production, the Vercel `agent-browser` CLI is lighter than
+raw HTML:
 
 ```bash
-npm install -g agent-browser
-agent-browser install  # Downloads Chromium
-```
-
-#### Viewing the Production Site
-
-```bash
-# Open the live site
+npm install -g agent-browser && agent-browser install
 agent-browser open https://randomgorsey.com
-
-# Take a snapshot to see interactive elements
-agent-browser snapshot
-
-# Navigate pages
-agent-browser click @e1  # Click element by ref from snapshot
-
-# Capture screenshots for review
-agent-browser screenshot home.png
-
-# Get text content from elements
-agent-browser get text @e2
-
-# Close when done
+agent-browser snapshot                 # accessibility tree with @e refs
+agent-browser viewport 375 812         # mobile layout
+agent-browser screenshot --full-page page.png
 agent-browser close
 ```
 
-#### Common Viewing Tasks
-
-| Task | Command |
-|------|---------|
-| View homepage | `agent-browser open https://randomgorsey.com` |
-| View gallery | `agent-browser open https://randomgorsey.com/gallery` |
-| View contact page | `agent-browser open https://randomgorsey.com/contact` |
-| Check mobile layout | `agent-browser viewport 375 812` then `agent-browser snapshot` |
-| Full page screenshot | `agent-browser screenshot --full-page page.png` |
-
-#### When to Use Agent Browser vs Tests
-
-- **Agent Browser**: Visual verification, layout review, UX inspection, checking animations, viewing live content
-- **Tests**: Functional verification, regression testing, CI/CD pipelines, component behavior
-
-#### Important Notes
-
-- Agent Browser reduces token usage by ~93% compared to raw HTML parsing
-- Use `snapshot` to get a condensed accessibility tree with element refs (@e1, @e2, etc.)
-- For cloud/headless environments, configure Browserbase credentials
-- This is for **viewing only** - do not use for automated testing
-
-### 💡 AI Assistant Best Practices
-
-#### When Writing Code
-
-- Always use TypeScript interfaces for props
-- Follow existing patterns and conventions
-- Include proper error handling
-- Write self-documenting code with clear variable names
-- Add JSDoc comments for complex functions
-
-#### When Debugging
-
-- Start with TypeScript checking
-- Isolate issues in Storybook when possible
-- Check browser console for runtime errors
-- Use React DevTools for component debugging
-- Verify network requests in DevTools
-
-#### When Making Changes
-
-- Test locally before suggesting changes
-- Consider backward compatibility
-- Update tests when modifying behavior
-- Document breaking changes clearly
-- Consider performance implications
-
----
-
-**🔄 Last Updated**: November 10, 2025
-**📊 System Status**: ✅ Fully Operational  
-**🏗️ Build Health**: ✅ Passing All Checks  
-**📋 Next Review**: December 2025
+Use it for viewing only. Functional checks belong in Vitest or `npm run test:browser`.
 
 <!-- LLM-WIKI:START -->
 ## Cross-project LLM-wiki
