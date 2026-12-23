@@ -5,6 +5,26 @@ on:
     branches: [main]
 
 jobs:
+  # Runs on its own so a new advisory does not hide build, browser and
+  # Storybook results. It still fails main when it finds an advisory.
+  dependency-audit:
+    name: Production dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Audit production dependencies
+        # Block releases with high or critical production advisories.
+        run: npm audit --audit-level=high --omit=dev
+
   main-branch-checks:
     name: Main Branch Checks
     runs-on: ubuntu-latest
@@ -39,13 +59,8 @@ jobs:
       - name: Run Tests
         run: npm test
 
-      - name: Security Audit
+      - name: Secret scan
         run: |
-          echo "🔒 Pre-deployment security check..."
-          # Block releases with high or critical production advisories.
-          npm audit --audit-level=high --omit=dev
-
-          # Ensure no secrets are exposed
           echo "🔍 Checking for exposed secrets..."
           if grep -r "service_kua7hu3\|template_wr7fpxc\|-BdVWUzt4g0H07ZtM\|hGd8c8A065HXhuzGGQ7Yu" src/ --exclude-dir=node_modules; then
             echo "❌ Hardcoded secrets found in source code!"
